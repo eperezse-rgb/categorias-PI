@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal Investigador por Categoría — UCM</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f0ede8;padding:16px;color:#2c2c2a}
+.wrap{max-width:1100px;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden;border:0.5px solid #d3d1c7}
+.header{background:linear-gradient(135deg,#1E7A34 0%,#0F4D20 100%);padding:18px 24px;color:#fff}
+.header h1{font-size:20px;font-weight:500;margin-bottom:2px}
+.header p{font-size:12px;opacity:0.85}
+.content{padding:20px 24px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.metric{background:#f1efe8;border-radius:8px;padding:12px 14px}
+.metric-label{font-size:11px;color:#888780;margin-bottom:4px}
+.metric-value{font-size:22px;font-weight:500;color:#2c2c2a}
+.metric-sub{font-size:11px;color:#888780;margin-top:2px}
+.controls{background:#f1efe8;border-radius:8px;padding:14px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.ctrl-group{}
+.ctrl-label{font-size:11px;font-weight:500;color:#5f5e5a;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em}
+.btn-row{display:flex;gap:5px;flex-wrap:wrap}
+button{padding:5px 11px;font-size:11px;font-weight:500;border-radius:5px;cursor:pointer;border:0.5px solid #b4b2a9;background:#fff;color:#1E7A34;transition:all 0.15s}
+button:hover{background:#e8e5df}
+button.active{background:#1E7A34;color:#fff;border-color:#1E7A34}
+button.dl{background:#1E7A34;color:#fff;border-color:#1E7A34}
+button.dl:hover{background:#0F4D20}
+.chart-wrap{position:relative;width:100%;height:340px;background:#fff;border-radius:8px;border:0.5px solid #d3d1c7;padding:16px;margin-bottom:18px}
+.legend{display:flex;gap:16px;font-size:12px;color:#5f5e5a;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:5px}
+.leg-sq{width:11px;height:11px;border-radius:2px;flex-shrink:0}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{background:linear-gradient(135deg,#1E7A34,#0F4D20);color:#fff}
+th{padding:8px 10px;font-weight:500;font-size:11px;text-align:left}
+th.r{text-align:right}
+td{padding:7px 10px;color:#2c2c2a}
+td.r{text-align:right}
+tr:nth-child(even) td{background:#fafaf8}
+tr:hover td{background:#eaf5ed}
+.tfoot td{background:#d3d1c7!important;font-weight:500;color:#2c2c2a}
+.h-val{color:#1E7A34;font-weight:500}
+.m-val{color:#B8860B;font-weight:500}
+.t-val{color:#0F4D20;font-weight:500}
+.pct-bar{display:inline-block;height:6px;border-radius:3px;vertical-align:middle;margin-right:5px}
+footer{padding:12px 24px;background:#f1efe8;border-top:0.5px solid #d3d1c7;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+footer p{font-size:11px;color:#888780}
+footer a{color:#1E7A34;text-decoration:none;font-size:11px}
+footer a:hover{text-decoration:underline}
+@media(max-width:640px){.metrics{grid-template-columns:repeat(2,1fr)}.metric-value{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="header">
+  <h1>Personal Investigador por Categoría</h1>
+  <p>Universidad Complutense de Madrid · Datos a fecha: 01/12/2026</p>
+</div>
+<div class="content">
+
+<div class="metrics" id="metrics"></div>
+
+<div class="controls">
+  <div class="ctrl-group">
+    <div class="ctrl-label">Tipo de gráfico</div>
+    <div class="btn-row">
+      <button class="active" onclick="changeChart('bar',this)">Barras verticales</button>
+      <button onclick="changeChart('hbar',this)">Barras horizontales</button>
+      <button onclick="changeChart('pie',this)">Circular</button>
+    </div>
+  </div>
+  <div class="ctrl-group">
+    <div class="ctrl-label">Mostrar</div>
+    <div class="btn-row">
+      <button class="active" id="btnH" onclick="toggleSeries('h')">Hombres</button>
+      <button class="active" id="btnM" onclick="toggleSeries('m')">Mujeres</button>
+    </div>
+  </div>
+  <div class="ctrl-group">
+    <div class="ctrl-label">Ordenar por</div>
+    <div class="btn-row">
+      <button class="active" id="sA" onclick="setSort('a')">A–Z</button>
+      <button id="sT" onclick="setSort('t')">Total</button>
+      <button id="sH" onclick="setSort('h')">Hombres</button>
+      <button id="sM" onclick="setSort('m')">Mujeres</button>
+    </div>
+  </div>
+  <div class="ctrl-group">
+    <div class="ctrl-label">Exportar</div>
+    <div class="btn-row">
+      <button class="dl" onclick="downloadCSV()">Descargar CSV</button>
+    </div>
+  </div>
+</div>
+
+<div class="chart-wrap">
+  <canvas id="chart" role="img" aria-label="Gráfico de personal investigador UCM por categoría, hombres y mujeres.">Personal investigador UCM por categoría.</canvas>
+</div>
+<div class="legend" id="legend"></div>
+
+<div style="margin-top:20px">
+  <table>
+    <thead>
+      <tr>
+        <th>Categoría</th>
+        <th class="r" style="color:#bfe3c9">Hombres</th>
+        <th class="r" style="color:#fce3a8">Mujeres</th>
+        <th class="r">% Mujeres</th>
+        <th class="r">Total</th>
+        <th style="min-width:120px">Distribución</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+    <tfoot id="tfoot"></tfoot>
+  </table>
+</div>
+
+</div>
+<footer>
+  <p>Portal de Transparencia UCM · Fuente: <a href="https://www.ucm.es/pinves" target="_blank">Servicio de Personal Investigador</a> · Datos extraídos el 01/12/2026</p>
+</footer>
+</div>
+
+<script>
+const raw = [
+  {cat:'Cesar Nombela', h:8, m:6, t:14},
+  {cat:'Contratado por proyecto', h:206, m:246, t:452},
+  {cat:'DESCONOCIDO', h:4, m:1, t:5},
+  {cat:'FPI', h:82, m:91, t:173},
+  {cat:'FPU', h:103, m:71, t:174},
+  {cat:'Investigador distinguido', h:1, m:0, t:1},
+  {cat:'Investigador Distinguido Beatriz Galindo', h:2, m:2, t:4},
+  {cat:'Juan de la Cierva', h:11, m:8, t:19},
+  {cat:'Marie Curie', h:4, m:4, t:8},
+  {cat:'Personal Técnico', h:23, m:28, t:51},
+  {cat:'Posdoctoral Real Colegio Complutense', h:2, m:0, t:2},
+  {cat:'Predoctorales CM', h:79, m:81, t:160},
+  {cat:'Predoctorales Otros Organismos', h:12, m:11, t:23},
+  {cat:'Predoctorales UCM', h:118, m:146, t:264},
+  {cat:'Ramón Areces', h:1, m:1, t:2},
+  {cat:'Ramón y Cajal', h:32, m:23, t:55},
+  {cat:'Talento Mod 1 CM', h:8, m:5, t:13},
+  {cat:'Técnico', h:3, m:3, t:6}
+];
+
+const COLORS = {h:'#1E7A34', m:'#B8860B'};
+let chartType='bar', sortKey='a', showH=true, showM=true;
+let chartInst = null;
+
+const totalH = raw.reduce((s,d)=>s+d.h,0);
+const totalM = raw.reduce((s,d)=>s+d.m,0);
+const totalT = raw.reduce((s,d)=>s+d.t,0);
+const pctF = Math.round(totalM/totalT*100);
+
+function sorted(){
+  const d=[...raw];
+  if(sortKey==='t') d.sort((a,b)=>b.t-a.t);
+  else if(sortKey==='h') d.sort((a,b)=>b.h-a.h);
+  else if(sortKey==='m') d.sort((a,b)=>b.m-a.m);
+  else d.sort((a,b)=>a.cat.localeCompare(b.cat,'es'));
+  return d;
+}
+
+function buildMetrics(){
+  document.getElementById('metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">Total personal investigador</div><div class="metric-value">${totalT.toLocaleString('es-ES')}</div><div class="metric-sub">personas</div></div>
+    <div class="metric"><div class="metric-label">Hombres</div><div class="metric-value" style="color:#1E7A34">${totalH.toLocaleString('es-ES')}</div><div class="metric-sub">${Math.round(totalH/totalT*100)}% del total</div></div>
+    <div class="metric"><div class="metric-label">Mujeres</div><div class="metric-value" style="color:#B8860B">${totalM.toLocaleString('es-ES')}</div><div class="metric-sub">${pctF}% del total</div></div>
+    <div class="metric"><div class="metric-label">Categorías</div><div class="metric-value">${raw.length}</div><div class="metric-sub">tipos de contrato</div></div>
+  `;
+}
+
+function buildChart(){
+  const d=sorted();
+  const labels=d.map(r=>r.cat);
+  const datasets=[];
+  if(chartType==='pie'){
+    const pieData=d.map(r=>(showH&&showM)?r.t:showH?r.h:r.m);
+    const colors=['#1E7A34','#B8860B','#3b6d11','#5f9e6e','#8fbf9a','#0F4D20','#c9a13a','#729e3f','#a3c9ab','#d9b45f','#4d8f5b','#75ac53','#e0c785','#347a4a','#93b25e','#bfe3c9','#f0d9a0','#2f5d3a'];
+    datasets.push({data:pieData,backgroundColor:colors,borderWidth:2,borderColor:'#fff'});
+  } else {
+    if(showH) datasets.push({label:'Hombres',data:d.map(r=>r.h),backgroundColor:'#3b9c54',borderColor:'#1E7A34',borderWidth:1,borderRadius:3,barPercentage:0.7,categoryPercentage:0.75});
+    if(showM) datasets.push({label:'Mujeres',data:d.map(r=>r.m),backgroundColor:'#D4A017',borderColor:'#B8860B',borderWidth:1,borderRadius:3,barPercentage:0.7,categoryPercentage:0.75});
+  }
+
+  const ctx=document.getElementById('chart').getContext('2d');
+  if(chartInst) chartInst.destroy();
+
+  const isHBar=chartType==='hbar';
+  const isPie=chartType==='pie';
+
+  chartInst=new Chart(ctx,{
+    type: isPie?'pie':isHBar?'bar':'bar',
+    data:{labels,datasets},
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      indexAxis: isHBar?'y':'x',
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(15,77,32,0.95)',
+          padding:10,
+          titleFont:{size:11},
+          bodyFont:{size:11},
+          callbacks:{
+            afterBody: isPie ? undefined : function(items){
+              const idx=items[0].dataIndex;
+              const row=d[idx];
+              const pct=Math.round(row.m/row.t*100);
+              return [`Total: ${row.t.toLocaleString('es-ES')}`,`% Mujeres: ${pct}%`];
+            }
+          }
+        }
+      },
+      scales: isPie?{}:{
+        x:isHBar?{
+          beginAtZero:true,
+          grid:{color:'rgba(0,0,0,0.06)'},
+          ticks:{font:{size:10},callback:v=>v.toLocaleString('es-ES')}
+        }:{
+          grid:{display:false},
+          ticks:{font:{size:10,weight:'500'},maxRotation:40,minRotation:40,autoSkip:false}
+        },
+        y:isHBar?{
+          grid:{display:false},
+          ticks:{font:{size:10,weight:'500'}}
+        }:{
+          beginAtZero:true,
+          grid:{color:'rgba(0,0,0,0.06)'},
+          ticks:{font:{size:10},callback:v=>v.toLocaleString('es-ES')}
+        }
+      }
+    }
+  });
+
+  buildLegend(d,isPie);
+}
+
+function buildLegend(d,isPie){
+  const lg=document.getElementById('legend');
+  if(isPie){
+    const colors=['#1E7A34','#B8860B','#3b6d11','#5f9e6e','#8fbf9a','#0F4D20','#c9a13a','#729e3f','#a3c9ab','#d9b45f','#4d8f5b','#75ac53','#e0c785','#347a4a','#93b25e','#bfe3c9','#f0d9a0','#2f5d3a'];
+    lg.innerHTML=d.map((r,i)=>`<span><span class="leg-sq" style="background:${colors[i]}"></span>${r.cat} (${r.t})</span>`).join('');
+  } else {
+    const items=[];
+    if(showH) items.push(`<span><span class="leg-sq" style="background:#3b9c54"></span>Hombres (${totalH.toLocaleString('es-ES')})</span>`);
+    if(showM) items.push(`<span><span class="leg-sq" style="background:#D4A017"></span>Mujeres (${totalM.toLocaleString('es-ES')})</span>`);
+    lg.innerHTML=items.join('');
+  }
+}
+
+function buildTable(){
+  const d=sorted();
+  const tbody=document.getElementById('tbody');
+  tbody.innerHTML=d.map(r=>{
+    const pct=Math.round(r.m/r.t*100);
+    const barW=Math.round(r.t/totalT*100);
+    return `<tr>
+      <td><strong style="font-weight:500">${r.cat}</strong></td>
+      <td class="r h-val">${r.h.toLocaleString('es-ES')}</td>
+      <td class="r m-val">${r.m.toLocaleString('es-ES')}</td>
+      <td class="r" style="color:#5f5e5a">${pct}%</td>
+      <td class="r t-val">${r.t.toLocaleString('es-ES')}</td>
+      <td><div style="display:flex;align-items:center;gap:3px">
+        <span class="pct-bar" style="width:${Math.round(r.h/r.t*barW)}px;background:#3b9c54"></span>
+        <span class="pct-bar" style="width:${Math.round(r.m/r.t*barW)}px;background:#D4A017"></span>
+      </div></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('tfoot').innerHTML=`<tr class="tfoot">
+    <td><strong>TOTAL</strong></td>
+    <td class="r">${totalH.toLocaleString('es-ES')}</td>
+    <td class="r">${totalM.toLocaleString('es-ES')}</td>
+    <td class="r">${pctF}%</td>
+    <td class="r">${totalT.toLocaleString('es-ES')}</td>
+    <td></td>
+  </tr>`;
+}
+
+function changeChart(type,btn){
+  chartType=type;
+  document.querySelectorAll('.controls button:not(.dl):not(#btnH):not(#btnM):not(#sA):not(#sT):not(#sH):not(#sM)').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  buildChart();
+}
+
+function toggleSeries(s){
+  if(s==='h'){showH=!showH;document.getElementById('btnH').classList.toggle('active',showH);}
+  else{showM=!showM;document.getElementById('btnM').classList.toggle('active',showM);}
+  buildChart();buildTable();
+}
+
+function setSort(k){
+  sortKey=k;
+  ['sA','sT','sH','sM'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  document.getElementById('s'+k.toUpperCase()).classList.add('active');
+  buildChart();buildTable();
+}
+
+function downloadCSV(){
+  const d=sorted();
+  let csv='Categoría,Hombres,Mujeres,% Mujeres,Total\n';
+  d.forEach(r=>{
+    const pct=Math.round(r.m/r.t*100);
+    csv+=`"${r.cat}",${r.h},${r.m},${pct}%,${r.t}\n`;
+  });
+  csv+=`TOTAL,${totalH},${totalM},${pctF}%,${totalT}\n`;
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+csv);
+  a.download='personal_investigador_ucm_diciembre2026.csv';
+  a.click();
+}
+
+buildMetrics();
+buildChart();
+buildTable();
+</script>
+</body>
+</html>
